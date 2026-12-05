@@ -1,5 +1,9 @@
 # Aspekty bezpieczeństwa w programowaniu
 
+## Wykorzystanie narzędzi AI
+
+Projekt realizowałem przy wsparciu narzędzi AI: GitHub Copilot (generowanie i edycja kodu w VS Code) oraz Claude AI (planowanie projektu, przegląd kodu i wyjaśnienie zastosowanych mechanizmów). Narzędzia pomagały w pisaniu kodu i dokumentacji.
+
 Prosta aplikacja edukacyjna w Pythonie prezentująca szyfrowaną komunikację oraz podatność SQL Injection. Demo korzysta z Flask, SQLite i biblioteki `cryptography`; interfejs to zwykły HTML i CSS. Aplikację należy uruchamiać wyłącznie lokalnie.
 
 ## Uruchomienie
