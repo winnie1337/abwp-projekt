@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aspekty bezpieczeństwa w programowaniu</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <p class="eyebrow">Projekt edukacyjny · działa lokalnie</p>
+            <h1>Aspekty bezpieczeństwa w programowaniu</h1>
+            <nav aria-label="Główna nawigacja">
+                <a class="{{ 'active' if active_tab == 'crypto' else '' }}" href="{{ url_for('crypto_demo') }}">Szyfrowana komunikacja</a>
+                <a class="{{ 'active' if active_tab == 'sqli' else '' }}" href="{{ url_for('sqli_demo') }}">SQL Injection</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% if active_tab == 'crypto' %}
+        <section>
+            <div class="section-heading">
+                <p class="eyebrow">Temat 1</p>
+                <h2>Szyfrowana komunikacja</h2>
+                <p>Nadawca szyfruje wiadomość dla odbiorcy. Treść chroni AES-256-GCM, a klucz AES — RSA-2048 z OAEP.</p>
+            </div>
+
+            <form class="panel" method="post" action="{{ url_for('crypto_demo') }}">
+                <label for="message">Wiadomość nadawcy</label>
+                <textarea id="message" name="message" rows="3" maxlength="4000" placeholder="Wpisz przykładową wiadomość...">{{ crypto_result.plaintext if crypto_result and crypto_result.plaintext else '' }}</textarea>
+                <button type="submit" name="action" value="encrypt">Zaszyfruj i odszyfruj</button>
+            </form>
+
+            {% if crypto_error %}
+            <p class="notice notice-error" role="alert">{{ crypto_error }}</p>
+            {% endif %}
+
+            {% if crypto_result %}
+            <section class="panel results" aria-live="polite">
+                <h3>Wynik demonstracji</h3>
+                {% if crypto_result.plaintext %}
+                <p><strong>Tekst jawny:</strong></p>
+                <pre>{{ crypto_result.plaintext }}</pre>
+                {% endif %}
+                <p><strong>Szyfrogram (base64, zawiera tag GCM):</strong></p>
+                <pre class="break">{{ crypto_result.ciphertext }}</pre>
+                <p><strong>Klucz AES zaszyfrowany kluczem publicznym odbiorcy (base64):</strong></p>
+                <pre class="break">{{ crypto_result.encrypted_key }}</pre>
+                {% if not crypto_result.tampered %}
+                <p><strong>Wiadomość odszyfrowana przez odbiorcę:</strong></p>
+                <pre>{{ crypto_result.decrypted }}</pre>
+                <p class="muted">Nonce (base64): <code>{{ crypto_result.nonce }}</code></p>
+                <form method="post" action="{{ url_for('crypto_demo') }}">
+                    <input type="hidden" name="action" value="tamper">
+                    <input type="hidden" name="ciphertext" value="{{ crypto_result.ciphertext }}">
+                    <input type="hidden" name="nonce" value="{{ crypto_result.nonce }}">
+                    <input type="hidden" name="encrypted_key" value="{{ crypto_result.encrypted_key }}">
+                    <button class="button-secondary" type="submit">Zmodyfikuj szyfrogram</button>
+                </form>
+                {% endif %}
+            </section>
+            {% endif %}
+            <aside class="notice">
+                W demonstracji klucze RSA nadawcy i odbiorcy są generowane przy starcie i przechowywane tylko w pamięci. Przykład nie zastępuje bezpiecznego protokołu produkcyjnego.
+            </aside>
+        </section>
+        {% else %}
+        <section>
+            <div class="section-heading">
+                <p class="eyebrow">Temat 2</p>
+                <h2>SQL Injection</h2>
+                <p>Porównaj logowanie z celowo podatnym zapytaniem SQL oraz logowanie z parametryzacją i hashowaniem haseł.</p>
+            </div>
+
+            <aside class="notice">
+                <strong>Payload demonstracyjny:</strong>
+                <code>' OR '1'='1' -- </code>
+                Wpisz go jako login w formularzu podatnym i zostaw hasło puste. Użyj tego samego loginu w wersji bezpiecznej.
+            </aside>
+
+            <div class="login-grid">
+                <section class="panel vulnerable">
+                    <p class="badge badge-danger">Celowo podatna</p>
+                    <h3>Logowanie podatne</h3>
+                    <p>Wartości w SQL są sklejane ze stringów, a hasło testowe jest przechowywane jako plaintext.</p>
+                    <form method="post" action="{{ url_for('sqli_demo') }}">
+                        <input type="hidden" name="form_type" value="vulnerable">
+                        <label for="vulnerable-login">Login</label>
+                        <input id="vulnerable-login" name="login" maxlength="100" value="{{ login if vulnerable_result is not none else '' }}" autocomplete="off">
+                        <label for="vulnerable-password">Hasło</label>
+                        <input id="vulnerable-password" name="password" type="password" maxlength="100" autocomplete="off">
+                        <button class="button-danger" type="submit">Zaloguj (podatnie)</button>
+                    </form>
+                    {% if vulnerable_result is not none %}
+                    <p class="result-text">{{ vulnerable_result }}</p>
+                    {% endif %}
+                    {% if vulnerable_query %}
+                    <p><strong>Wykonane zapytanie SQL:</strong></p>
+                    <pre class="break">{{ vulnerable_query }}</pre>
+                    {% endif %}
+                </section>
+
+                <section class="panel secure">
+                    <p class="badge badge-success">Zabezpieczona</p>
+                    <h3>Logowanie bezpieczne</h3>
+                    <p>Zapytanie używa parametrów, a hasło jest weryfikowane funkcją bcrypt.</p>
+                    <form method="post" action="{{ url_for('sqli_demo') }}">
+                        <input type="hidden" name="form_type" value="secure">
+                        <label for="secure-login">Login</label>
+                        <input id="secure-login" name="login" maxlength="100" value="{{ login if secure_result is not none else '' }}" autocomplete="off">
+                        <label for="secure-password">Hasło</label>
+                        <input id="secure-password" name="password" type="password" maxlength="100" autocomplete="off">
+                        <button type="submit">Zaloguj (bezpiecznie)</button>
+                    </form>
+                    {% if secure_result is not none %}
+                    <p class="result-text">{{ secure_result }}</p>
+                    {% endif %}
+                </section>
+            </div>
+            <aside class="notice notice-warning">
+                Wariant podatny jest wyłącznie elementem demonstracji w lokalnej bazie testowej — nie używaj takiego kodu w prawdziwej aplikacji.
+            </aside>
+        </section>
+        {% endif %}
+    </main>
+    <footer class="container footer">
+        Projekt edukacyjny · Python, Flask, SQLite i biblioteka cryptography
+    </footer>
+</body>
+</html>
